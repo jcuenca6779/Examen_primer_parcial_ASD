@@ -1,0 +1,38 @@
+services:
+  # Primera instancia de MongoDB
+  mongo1:
+    image: mongo:latest
+    container_name: mongo1
+    ports:
+      - "27017:27017" # Puerto estándar de Mongo
+    volumes:
+      - mongo1_data:/data/db
+
+  # Segunda instancia de MongoDB
+  mongo2:
+    image: mongo:latest
+    container_name: mongo2
+    ports:
+      - "27018:27017" # Exponemos en el puerto 27018 para evitar colisión
+    volumes:
+      - mongo2_data:/data/db
+
+  # Contenedor para la aplicación Python
+  app:
+    build: ./part2 # Construye usando el Dockerfile en este directorio
+    container_name: distributed_app
+    # Depende de que las BDD estén listas
+    depends_on:
+      - mongo1
+      - mongo2
+    # Pasa las direcciones de los nodos como variables de entorno
+    environment:
+      - MONGO1_HOST=mongo1
+      - MONGO2_HOST=mongo2
+    # Evita que el contenedor muera para poder ver los logs
+    command: python storage_system.py
+
+# Volúmenes para persistir los datos de Mongo
+volumes:
+  mongo1_data:
+  mongo2_data:
